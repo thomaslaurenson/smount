@@ -1,13 +1,13 @@
 name: Prerelease
 
-on: workflow_call
-
-permissions:
-  contents: write
+on:
+  workflow_call:
 
 jobs:
   prerelease:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,7 +40,7 @@ jobs:
 
       - name: Create dev release
         run: |
-          gh release create "dev" \
+          gh release create dev \
             --target "${GITHUB_SHA}" \
             --title "Dev (Pre-release)" \
             --notes "Built from commit [${GITHUB_SHA}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA})" \
