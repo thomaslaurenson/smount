@@ -4,116 +4,168 @@
 
 ![Release Version](https://img.shields.io/github/v/release/thomaslaurenson/smount?style=flat&logo=github) ![Release downloads](https://img.shields.io/github/downloads/thomaslaurenson/smount/total?style=flat&label=downloads&logo=github)
 
-![Go Version](https://img.shields.io/github/go-mod/go-version/thomaslaurenson/smount?style=flat&logo=go) ![Code Coverage](https://img.shields.io/badge/Coverage-91.3%25-blue?style=flat&logo=go)
+![Go Version](https://img.shields.io/github/go-mod/go-version/thomaslaurenson/smount?style=flat&logo=go) ![Code Coverage](https://img.shields.io/badge/Coverage-90.6%25-blue?style=flat&logo=go)
 
-Mount remote directories over SSH, using `sshfs` and the hosts already in your ssh config.
+Mount remote directories over SSH using sshfs and the hosts already in your ssh config, with mount points managed for you and favourites for common targets
 
-## What
+## Overview
 
-- `smount` is a wrapper around `sshfs` that takes the bookkeeping out of it
-- Host aliases come from `~/.ssh/config` and every file it includes
-- Mount points are derived from the host and remote path, allowing multiple mounts from the same machine
-- **Favourites** name a target you use often, so `smount <favourite>` works
+With `sshfs` on its own, you make a mount point, type the same options on every mount, and remove the directory after unmounting. When a mount fails, sshfs says only `read: Connection reset by peer`. smount takes a host alias from your ssh config and does the rest. It names the mount point after the host and path, adds options that recover from a dropped connection, and explains a failure from ssh's own log. A target you use often becomes a favourite you mount by name.
+
+smount supports Linux and macOS, and is tested on Linux. It mounts and unmounts, and leaves connecting to `ssh`, which reads its own config as usual.
 
 ## Installation
 
-Download a pre-built binary from the [releases page](https://github.com/thomaslaurenson/smount/releases). For easier install, use the bash installer script:
-
-```sh
-curl -fsSL https://github.com/thomaslaurenson/smount/releases/latest/download/install.sh | bash
-```
-
-Or the PowerShell installer script if on Windows:
-
-```ps
-irm https://github.com/thomaslaurenson/smount/releases/latest/download/install.ps1 | iex
-```
-
-Install from source:
-
-```sh
-go install github.com/thomaslaurenson/smount@latest
-```
-
-`sshfs` is a separate system package:
+smount runs `sshfs`, which is a separate system package. On Debian and Ubuntu:
 
 ```sh
 sudo apt install sshfs
 ```
 
-Run `smount check` to confirm it, and everything else smount needs, is in place.
+On macOS, sshfs needs [macFUSE](https://macfuse.github.io/).
+
+smount itself is a single binary. Download one from the [releases page](https://github.com/thomaslaurenson/smount/releases), or use the installer script:
+
+```sh
+curl -fsSL https://github.com/thomaslaurenson/smount/releases/latest/download/install.sh | bash
+```
+
+You can also install with Go:
+
+```sh
+go install github.com/thomaslaurenson/smount@latest
+```
+
+To build from a clone, which needs the Go version named in `go.mod`, run `make build`. It writes the binary to `dist/smount`.
+
+Check that sshfs and everything else smount needs is in place:
+
+```console
+$ smount check
+[*] sshfs      /usr/bin/sshfs
+[*] ssh        /usr/bin/ssh
+[*] unmount    /usr/bin/fusermount3
+[*] config     ~/smount/config.json
+[*] ssh config ~/.ssh/config, 2 host(s)
+[*] mount base ~/smount
+[*] mounts     0 active
+```
+
+The installer scripts leave shell completion alone. `smount completion <shell> --help` shows how to load it. Completion offers favourite names, host aliases and active mount names.
 
 ## Usage
 
-Run `smount` with no arguments to pick a favourite or a host from a filterable list, or name a target directly:
+### Mount a directory
 
-```sh
-smount                 # choose a host or favourite interactively
-smount web01           # mount the remote home directory
-smount web01:/var/www  # mount one remote path
-smount web01_www       # mount the favourite named "web01_www"
+Use this for a one-off mount. Name a host from your ssh config, and add a path after a colon to mount something other than the remote home directory:
 
-smount umount            # unmount interactively
-smount umount web01_www  # unmount by name
-smount umount --all      # unmount all
-
-smount ls             # list active mounts
-smount ls --short     # list active mount names only
-smount hosts          # list the SSH hosts smount can see
-smount hosts --short  # list host names only
-smount check          # check the local environment
-smount version        # print the version
-
-smount completion bash | sudo tee /etc/bash_completion.d/smount
+```console
+$ smount web01:/var/log
+[*] Mount summary:
+      Source:      web01:/var/log
+      Mount point: ~/smount/web01-var-log
+      Resolves to: deploy@10.99.0.11
+[?] Proceed with mount? [Y/n]: y
+[*] mounted web01:/var/log at ~/smount/web01-var-log
+[?] Save this as a favourite? [y/N]:
 ```
 
-Completion offers favourite names, host aliases and active mount names.
+The mount point is named after the host and the path, so `smount web01` mounts at `~/smount/web01` and `smount web01:/` at `~/smount/web01-root`, and mounts from one host never collide.
 
-### Flags
+### Save a favourite
 
-`--color` is the only flag every subcommand takes. Only `auto` looks at the stream and at `NO_COLOR`.
+Use this for a target you mount often. Answer yes when smount offers to save a mount, and give it a name. The `--at`, `-o` and `--ro` the mount used are saved with it:
 
-| Flag | Description | Default |
-|---|---|---|
-| `--color` | When to colour output: `auto`, `always` or `never` | `auto` |
+```console
+$ smount db01:/var/log --ro
+[*] Mount summary:
+      Source:      db01:/var/log
+      Mount point: ~/smount/db01-var-log
+      Resolves to: deploy@10.99.0.12
+      Options:     ro (with the configured defaults)
+[?] Proceed with mount? [Y/n]: y
+[*] mounted db01:/var/log at ~/smount/db01-var-log
+[?] Save this as a favourite? [y/N]: y
+[?] Favourite name: logs
+[*] saved favourite "logs"
+```
 
-The flags that shape a mount go on the bare invocation, `smount [target]`, so `smount ls --ro` is an unknown flag rather than a quiet no-op.
+After that, `smount logs` mounts it the same way. `smount` on its own offers your favourites in a list you filter by typing, and its last entry leads to the hosts in your ssh config.
 
-| Flag | Description | Default |
-|---|---|---|
-| `--at` | Mount point to use instead of the derived one | |
-| `--opt`, `-o` | Additional sshfs option, repeatable | |
-| `--ro` | Mount read only | `false` |
-| `--yes`, `-y` | Skip the confirmation prompt | `false` |
-| `--dry-run` | Print the sshfs command instead of running it | `false` |
-| `--no-save` | Do not offer to save the mount as a favourite | `false` |
+### List and unmount
 
-The rest belong to one subcommand each, and are all off unless given.
+`smount ls` lists the active sshfs mounts by the name you unmount them with:
 
-| Command | Flag | Description |
-|---|---|---|
-| `umount` | `--all` | Unmount every active sshfs mount |
-| `umount` | `--force`, `-f` | Unmount lazily, which is what clears a mount whose connection has dropped |
-| `ls` | `--short`, `-s` | Print mount names only, without the table |
-| `hosts` | `--short`, `-s` | Print host names only, without resolving them |
+```console
+$ smount ls
+NAME           SOURCE
+db01-var-log   db01:/var/log
+web01-var-log  web01:/var/log
+$ smount umount db01-var-log
+[*] unmounted db01:/var/log from ~/smount/db01-var-log
+```
 
-A favourite is saved from a mount rather than declared: once an ad hoc mount succeeds, smount offers to keep it, and the `--at`, `--opt` and `--ro` that mount used are saved with it. Favourites can also be written straight into `favourites.json`.
+Unmounting also removes the mount point, when it is one smount made under `~/smount`.
 
-## Mount points
+### When a connection drops
 
-An ad hoc mount is named after the host and the remote path:
+A mount whose connection has dropped stops answering, and `smount ls` marks it:
 
-| Target | Mount point |
-|---|---|
-| `smount web01` | `~/smount/web01` |
-| `smount web01:/` | `~/smount/web01-root` |
-| `smount web01:/var/log` | `~/smount/web01-var-log` |
+```console
+$ smount ls
+NAME           SOURCE          STATUS
+db01-var-log   db01:/var/log   blocked
+web01-var-log  web01:/var/log
+```
 
-A favourite is named after itself, so `smount logs` mounts at `~/smount/logs` whatever host it points at. Override either with `--at`.
+A plain unmount hangs on it, so clear it with `smount umount --force db01-var-log`.
+
+### When a mount fails
+
+smount reads ssh's log for the reason a mount failed, and prints it under sshfs's own message, with the line from ssh that shows it:
+
+```console
+$ smount web02
+[*] Mount summary:
+      Source:      web02 (home directory)
+      Mount point: ~/smount/web02
+      Resolves to: admin@10.99.0.11
+read: Connection reset by peer
+[!] mounting web02: the server rejected the login (it accepts publickey,password), 'ssh -v' shows which keys were offered
+    admin@10.99.0.11: Permission denied (publickey,password).
+```
+
+It recognises the common causes, such as a security key that is not plugged in, an unknown or changed host key, or a name that does not resolve. For any other cause, it shows the last lines ssh logged.
+
+### Other tasks
+
+The other everyday tasks are one command each:
+
+```sh
+# Mount read only, or with an extra sshfs option
+smount web01:/var/www --ro
+smount web01:/var/www -o compression=yes
+
+# Mount somewhere other than ~/smount
+smount web01:/var/www --at ~/mnt/www
+
+# Print the sshfs command instead of running it
+smount web01:/var/www --dry-run
+
+# List the hosts smount can see, or the mount names alone for a script
+smount hosts
+smount ls --short
+
+# Unmount from a list, or every sshfs mount
+smount umount
+smount umount --all
+```
+
+Run `smount --help` for every command and flag.
 
 ## Configuration
 
-Both files live in `~/smount`, the same directory mounts are created under, and are created on demand. The `config.json` file holds the defaults:
+smount keeps its files in `~/smount`, the directory it mounts under. It writes `config.json` with these defaults on first run:
 
 ```json
 {
@@ -129,48 +181,18 @@ Both files live in `~/smount`, the same directory mounts are created under, and 
 }
 ```
 
-`reconnect` is paired with the two `ServerAlive` options deliberately. Without them ssh never notices a dropped link, so `reconnect` has no failure to react to and the mount hangs instead of recovering.
+`options` go on every mount. A favourite's options come after them, then `-o`, and sshfs takes the last value given for an option. Keep `reconnect` with the two `ServerAlive` options, because without them ssh never notices a dropped link and the mount hangs instead. `compression=yes` is left out because it helps only on a slow or metered link. smount cannot read ssh's log when your options set `ssh_command`, since sshfs uses only one.
 
-`compression=yes` is not a default. Above roughly 10 Mbit it costs more CPU time than it saves in transfer time, so add it only for a slow or metered link.
+`ssh_config` is the file smount reads host names from, following `Include` with globs and relative paths. It skips patterns such as `Host *`, which configure connections rather than name a host. Point it at one fragment, such as `~/.ssh/config.d/work`, to shorten the list without changing how anything connects.
 
-The `favourites.json` file holds the saved targets:
+`favourites.json` holds your favourites, each an entry in its `favourites` list, and you can also write one by hand. Only `name` and `host` are required. The others are `path`, `mountpoint`, `options` and `readonly`. Without `mountpoint`, a favourite mounts at `~/smount/<name>` and moves with `mount_base`. A favourite saved from a mount keeps the mount point the mount had.
 
-```json
-{
-  "version": 1,
-  "favourites": [
-    {
-      "name": "logs",
-      "host": "web01",
-      "path": "/var/log",
-      "mountpoint": "~/scratch/logs",
-      "options": ["compression=yes"],
-      "readonly": true
-    }
-  ]
-}
+## Development
+
+smount needs the Go version named in `go.mod`. `make help` lists every target. Before you push, run everything CI runs:
+
+```sh
+make ci
 ```
 
-Only `name` and `host` are required. `mountpoint` pins where the favourite mounts and is written only when it differs from the derived `~/smount/<name>`, so a favourite left alone still follows `mount_base` when that changes.
-
-Mount options are layered rather than replaced: `config.json` sets the baseline, a favourite adds to it, and `-o` on the command line comes last. sshfs takes the last value given for a repeated option, so later layers win.
-
-## Hosts
-
-Aliases are read from `ssh_config` and every file it reaches through `Include`, globs and relative paths included. Wildcard and negated patterns such as `Host *` are skipped, since they configure connections rather than name somewhere to connect to.
-
-`ssh_config` controls which file smount reads host *names* from, and nothing else. Connecting is left to `ssh` and `sshfs`. Pointing it at one fragment, say `~/.ssh/config.d/work`, therefore narrows the list smount offers without affecting how anything mounts.
-
-## When a mount fails
-
-sshfs throws away what ssh says when a connection fails, and reports every failure as `read: Connection reset by peer`. smount has ssh write its log to a temporary file for the length of the mount, and explains the failure from that instead:
-
-```text
-read: Connection reset by peer
-[!] mounting web01: the security key is not plugged in, insert it and try again
-    sign_and_send_pubkey: signing failed for ED25519-SK "/home/me/.ssh/id_ed25519_sk": device not found
-```
-
-It recognises a missing security key, a refused key or login, a key file with loose permissions, an unknown or changed host key, a name that does not resolve, a refused or unanswered connection, no algorithm in common, a server without sftp, and a server that closes the connection before login. Anything else is shown as the last lines ssh logged.
-
-The log is skipped when your options set their own `ssh_command`, since sshfs only uses one.
+`make test` runs the tests, and `make test_coverage` gives the figure behind the coverage badge.
