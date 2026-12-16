@@ -115,7 +115,7 @@ func Load(home tilde.Home) (*Config, error) {
 
 	c := Defaults(home)
 	if err := json.Unmarshal(data, c); err != nil {
-		return nil, fmt.Errorf("parsing %s: %w", path, err)
+		return nil, fmt.Errorf("parsing %q: %w", path, err)
 	}
 	c.applyDefaults()
 	return c, nil

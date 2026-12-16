@@ -61,7 +61,7 @@ func (a *App) runUmount(ctx context.Context, args []string, all, force bool) err
 		// mount.Find, which would read and probe the whole table again.
 		target, err = mount.FindIn(mounts, args[0])
 		if err != nil {
-			return fmt.Errorf("%s: %w", args[0], err)
+			return fmt.Errorf("%q: %w", args[0], err)
 		}
 	} else {
 		target, err = a.pickMount(ctx, mounts)
