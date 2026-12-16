@@ -15,9 +15,20 @@ func (a *App) newUmountCmd() *cobra.Command {
 	var all, force bool
 
 	cmd := &cobra.Command{
-		Use:               "umount [name]",
-		Short:             "Unmount an sshfs mount",
-		Long:              "Unmount an sshfs mount by name or mount point. With no argument, choose one interactively.",
+		Use:   "umount [name]",
+		Short: "Unmount an sshfs mount",
+		Long:  "Unmount an sshfs mount by name or mount point. With no argument, choose one interactively.",
+		Example: `  # Choose a mount from a list
+  smount umount
+
+  # Unmount one mount by name
+  smount umount web01-var-log
+
+  # Unmount every sshfs mount
+  smount umount --all
+
+  # Clear a mount whose connection has dropped
+  smount umount web01-var-log --force`,
 		Args:              cobra.MaximumNArgs(1),
 		Aliases:           []string{"unmount"},
 		ValidArgsFunction: completeMounts,
