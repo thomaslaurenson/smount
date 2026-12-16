@@ -19,6 +19,7 @@ func TestCheck(t *testing.T) {
 			t.Errorf("stdout = %q, want a line for %q", stdout, want)
 		}
 	}
+	// The message is the check: the count of failed checks is all the error carries
 	if err != nil && !strings.Contains(err.Error(), "check(s) failed") {
 		t.Errorf("error = %v, want it to report the failed check count", err)
 	}
