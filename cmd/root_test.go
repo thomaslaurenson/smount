@@ -185,6 +185,7 @@ func TestRootRejectsAnUnknownColourMode(t *testing.T) {
 	if err == nil {
 		t.Fatal("--color beige was accepted, want an error")
 	}
+	// The message is the check: cobra names the flag, in an error with no type to match
 	if !strings.Contains(err.Error(), "--color") {
 		t.Errorf("error = %v, want it to name the flag", err)
 	}

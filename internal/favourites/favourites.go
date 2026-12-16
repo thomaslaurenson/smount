@@ -82,7 +82,7 @@ func Load(home tilde.Home) (*Store, error) {
 
 	s := &Store{}
 	if err := json.Unmarshal(data, s); err != nil {
-		return nil, fmt.Errorf("parsing %s: %w", path, err)
+		return nil, fmt.Errorf("parsing %q: %w", path, err)
 	}
 	if s.Version == 0 {
 		s.Version = Version

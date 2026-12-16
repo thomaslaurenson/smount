@@ -214,7 +214,7 @@ func aliasName(target string) string {
 // optional work-only fragment is a normal thing to carry between machines.
 func collect(path, root, home string, names, visited map[string]struct{}, depth int) error {
 	if depth > maxIncludeDepth {
-		return fmt.Errorf("ssh config includes nested more than %d deep at %s", maxIncludeDepth, path)
+		return fmt.Errorf("ssh config includes nested more than %d deep at %q", maxIncludeDepth, path)
 	}
 
 	abs, err := filepath.Abs(path)
@@ -259,7 +259,7 @@ func collect(path, root, home string, names, visited map[string]struct{}, depth 
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return fmt.Errorf("reading %s: %w", abs, err)
+		return fmt.Errorf("reading %q: %w", abs, err)
 	}
 	return nil
 }
@@ -402,9 +402,9 @@ func Resolve(ctx context.Context, alias string) (*Host, error) {
 	if err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) && len(bytes.TrimSpace(exit.Stderr)) > 0 {
-			return nil, fmt.Errorf("ssh -G %s: %s", alias, bytes.TrimSpace(exit.Stderr))
+			return nil, fmt.Errorf("ssh -G %q: %s", alias, bytes.TrimSpace(exit.Stderr))
 		}
-		return nil, fmt.Errorf("ssh -G %s: %w", alias, err)
+		return nil, fmt.Errorf("ssh -G %q: %w", alias, err)
 	}
 	return parseResolved(alias, out), nil
 }

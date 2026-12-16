@@ -18,14 +18,22 @@ import (
 const rootLong = `smount mounts remote directories over SSH using sshfs.
 
 Run it with no arguments to choose a saved favourite or an SSH host
-interactively, or name a target directly:
-
-  smount web01               mount the remote home directory
-  smount web01:/var/log      mount one remote path
-  smount logs                mount the favourite named "logs"
+interactively, or name a target directly.
 
 Hosts come from ~/.ssh/config and every file it includes. Favourites and
 settings live in ~/smount.`
+
+const rootExample = `  # Choose a favourite or an SSH host from a list
+  smount
+
+  # Mount the remote home directory
+  smount web01
+
+  # Mount one remote path, read only
+  smount web01:/var/log --ro
+
+  # Mount the favourite named "logs"
+  smount logs`
 
 // reservedNames returns the names a favourite must not use. A bare
 // "smount <name>" resolves a subcommand before it looks for a favourite, so a
@@ -189,6 +197,7 @@ func (a *App) rootCmd(out io.Writer) *cobra.Command {
 		Use:               "smount [target]",
 		Short:             "Mount remote directories over SSH with sshfs",
 		Long:              rootLong,
+		Example:           rootExample,
 		Args:              cobra.MaximumNArgs(1),
 		SilenceErrors:     true,
 		SilenceUsage:      true,

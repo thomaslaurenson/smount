@@ -15,9 +15,20 @@ func (a *App) newUmountCmd() *cobra.Command {
 	var all, force bool
 
 	cmd := &cobra.Command{
-		Use:               "umount [name]",
-		Short:             "Unmount an sshfs mount",
-		Long:              "Unmount an sshfs mount by name or mount point. With no argument, choose one interactively.",
+		Use:   "umount [name]",
+		Short: "Unmount an sshfs mount",
+		Long:  "Unmount an sshfs mount by name or mount point. With no argument, choose one interactively.",
+		Example: `  # Choose a mount from a list
+  smount umount
+
+  # Unmount one mount by name
+  smount umount web01-var-log
+
+  # Unmount every sshfs mount
+  smount umount --all
+
+  # Clear a mount whose connection has dropped
+  smount umount web01-var-log --force`,
 		Args:              cobra.MaximumNArgs(1),
 		Aliases:           []string{"unmount"},
 		ValidArgsFunction: completeMounts,
@@ -61,7 +72,7 @@ func (a *App) runUmount(ctx context.Context, args []string, all, force bool) err
 		// mount.Find, which would read and probe the whole table again.
 		target, err = mount.FindIn(mounts, args[0])
 		if err != nil {
-			return fmt.Errorf("%s: %w", args[0], err)
+			return fmt.Errorf("%q: %w", args[0], err)
 		}
 	} else {
 		target, err = a.pickMount(ctx, mounts)

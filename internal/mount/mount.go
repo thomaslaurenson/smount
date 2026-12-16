@@ -199,15 +199,15 @@ func PrepareTarget(ctx context.Context, target string) (created bool, err error)
 		}
 		return true, nil
 	case IsStale(target):
-		return false, fmt.Errorf("%s: %w, from a dropped connection (run 'smount umount --force')", target, ErrAlreadyMounted)
+		return false, fmt.Errorf("%q: %w, from a dropped connection (run 'smount umount --force')", target, ErrAlreadyMounted)
 	case err != nil:
 		return false, err
 	case !info.IsDir():
-		return false, fmt.Errorf("%s: exists and is not a directory", target)
+		return false, fmt.Errorf("%q: exists and is not a directory", target)
 	}
 
 	if _, err := Find(ctx, target); err == nil {
-		return false, fmt.Errorf("%s: %w", target, ErrAlreadyMounted)
+		return false, fmt.Errorf("%q: %w", target, ErrAlreadyMounted)
 	}
 
 	entries, err := os.ReadDir(target)
@@ -215,7 +215,7 @@ func PrepareTarget(ctx context.Context, target string) (created bool, err error)
 		return false, err
 	}
 	if len(entries) > 0 {
-		return false, fmt.Errorf("%s: %w", target, ErrTargetNotEmpty)
+		return false, fmt.Errorf("%q: %w", target, ErrTargetNotEmpty)
 	}
 	return false, nil
 }
@@ -295,9 +295,9 @@ func Unmount(ctx context.Context, target, base string, force bool) error {
 	if err != nil {
 		msg := strings.TrimSpace(string(out))
 		if msg == "" {
-			return fmt.Errorf("unmounting %s: %w", target, err)
+			return fmt.Errorf("unmounting %q: %w", target, err)
 		}
-		return fmt.Errorf("unmounting %s: %s", target, msg)
+		return fmt.Errorf("unmounting %q: %s", target, msg)
 	}
 	if ownsTarget(target, base) {
 		cleanupTarget(target)

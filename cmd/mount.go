@@ -185,7 +185,7 @@ func (a *App) pickHost(ctx context.Context, cfg *config.Config) (string, error) 
 		return "", err
 	}
 	if len(aliases) == 0 {
-		return "", fmt.Errorf("no hosts found in %s", cfg.SSHConfig)
+		return "", fmt.Errorf("no hosts found in %q", cfg.SSHConfig)
 	}
 
 	// The same baseline the hosts listing uses, so that a row shows a user or

@@ -646,6 +646,7 @@ func TestUnmountKeepsTheDirectoryWhenTheToolFails(t *testing.T) {
 		t.Fatal("Unmount() error = nil, want the tool's refusal")
 	}
 	// The tool says why, and that reason is more use than the exit status.
+	// The message is the check: it carries the unmount tool's own reason
 	if !strings.Contains(err.Error(), "not found in /etc/mtab") {
 		t.Errorf("Unmount() error = %v, want it to carry what the tool said", err)
 	}
@@ -726,6 +727,7 @@ func TestRunExplainsAFailureFromTheSSHLog(t *testing.T) {
 		t.Fatal("Run() error = nil, want the failure sshfs reported")
 	}
 	want := "mounting web01: the security key is not plugged in, insert it and try again\n    " + signing
+	// The message is the check: smount's diagnosis of the failure is the text
 	if err.Error() != want {
 		t.Errorf("Run() error = %q, want %q", err, want)
 	}
@@ -751,6 +753,7 @@ func TestRunShowsAnUnexplainedSSHLog(t *testing.T) {
 		t.Fatal("Run() error = nil, want the failure sshfs reported")
 	}
 	want := "mounting web01: exit status 1, ssh logged:\n    first\n    second\n    something new went wrong"
+	// The message is the check: smount's diagnosis of the failure is the text
 	if err.Error() != want {
 		t.Errorf("Run() error = %q, want %q", err, want)
 	}
@@ -915,6 +918,7 @@ func TestRunRemovesAMountPointItCreated(t *testing.T) {
 		t.Fatal("Run() error = nil, want the failure sshfs reported")
 	}
 	// The message points at ssh, which is the only thing that can say why.
+	// The message is the check: smount's diagnosis of the failure is the text
 	if !strings.Contains(err.Error(), "try 'ssh web01'") {
 		t.Errorf("Run() error = %v, want it to suggest ssh", err)
 	}
